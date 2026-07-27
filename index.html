@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>✨ 고등학생 AI 맞춤 시간표</title>
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --primary-light: #eff6ff;
+      --accent-color: #3b82f6;
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-sub: #64748b;
+      --border-color: #e2e8f0;
+      --shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-main); padding: 30px 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+    
+    .container { max-width: 1100px; width: 100%; display: flex; flex-direction: column; gap: 24px; }
+
+    /* Header */
+    header { text-align: center; margin-bottom: 8px; }
+    header h1 { color: var(--primary-color); font-size: 2.1rem; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.5px; }
+    header p { color: var(--text-sub); font-size: 1.05rem; }
+
+    /* Top Input Card */
+    .input-card { background: var(--card-bg); border-radius: 20px; padding: 28px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+    .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 22px; }
+    .input-group { display: flex; flex-direction: column; gap: 8px; }
+    .input-group label { font-size: 0.9rem; font-weight: 700; color: var(--text-main); }
+    .input-group input { padding: 12px 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 0.95rem; outline: none; transition: all 0.2s ease; background-color: #fafafa; }
+    .input-group input:focus { border-color: var(--primary-color); background-color: #ffffff; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12); }
+    
+    .btn-submit { width: 100%; padding: 15px; background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer; transition: transform 0.1s ease, box-shadow 0.2s ease; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); }
+    .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4); }
+    .btn-submit:active { transform: translateY(0); }
+    .btn-submit:disabled { background: #93c5fd; cursor: not-allowed; box-shadow: none; transform: none; }
+
+    /* Bottom Output Layout (2-Column) */
+    .output-container { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; min-height: 480px; }
+    @media (max-width: 820px) { .output-container { grid-template-columns: 1fr; } }
+
+    .output-box { background: var(--card-bg); border-radius: 20px; padding: 26px; box-shadow: var(--shadow); border: 1px solid var(--border-color); display: flex; flex-direction: column; }
+    .output-box h2 { font-size: 1.25rem; color: var(--primary-color); margin-bottom: 18px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--primary-light); padding-bottom: 12px; font-weight: 700; }
+
+    /* Timetable Style */
+    .timetable-list { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; max-height: 520px; padding-right: 6px; }
+    .time-item { background: var(--primary-light); border-left: 5px solid var(--primary-color); padding: 14px 18px; border-radius: 10px; display: flex; flex-direction: column; gap: 4px; transition: transform 0.2s ease; }
+    .time-item:hover { transform: translateX(3px); }
+    .time-item .time-str { font-size: 0.85rem; font-weight: 800; color: var(--primary-color); letter-spacing: 0.5px; }
+    .time-item .task-str { font-size: 1rem; font-weight: 600; color: var(--text-main); }
+
+    /* Explanation Style */
+    .explanation-content { font-size: 1rem; line-height: 1.75; color: #334155; white-space: pre-line; overflow-y: auto; max-height: 520px; padding-right: 6px; }
+
+    /* Placeholder Text */
+    .placeholder-text { color: var(--text-sub); text-align: center; margin: auto; font-size: 0.95rem; line-height: 1.6; }
+
+    /* Alarm Toast Notification */
+    .toast-alarm { position: fixed; bottom: 30px; right: 30px; background: #1e293b; color: white; padding: 18px 24px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); display: none; animation: slideUp 0.3s ease; z-index: 1000; border-left: 5px solid var(--primary-color); }
+    .toast-alarm strong { font-size: 1.1rem; color: #60a5fa; display: block; margin-bottom: 4px; }
+    .toast-alarm span { font-size: 0.95rem; }
+    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>📘 고등학생 AI 맞춤 시간표</h1>
+      <p>목표 학과와 꿈에 다가가는 최고의 공부 및 생활 루틴을 구성해드립니다.</p>
+    </header>
+
+    <!-- 입력 영역 (상단) -->
+    <div class="input-card">
+      <form id="scheduleForm">
+        <div class="input-grid">
+          <div class="input-group">
+            <label for="school">학교 이름</label>
+            <input type="text" id="school" placeholder="예: 한국고등학교" required>
+          </div>
+          <div class="input-group">
+            <label for="grade">학년 / 성적 수준</label>
+            <input type="text" id="grade" placeholder="예: 2학년 / 중상위권" required>
+          </div>
+          <div class="input-group">
+            <label for="field">희망 분야</label>
+            <input type="text" id="field" placeholder="예: AI 및 컴퓨터공학" required>
+          </div>
+          <div class="input-group">
+            <label for="major">목표 학과</label>
+            <input type="text" id="major" placeholder="예: 소프트웨어학과" required>
+          </div>
+        </div>
+        <button type="submit" id="submitBtn" class="btn-submit">✨ AI 맞춤 시간표 만들기</button>
+      </form>
+    </div>
+
+    <!-- 출력 영역 (하단 2분할) -->
+    <div class="output-container">
+      <!-- 왼쪽: 시간표 -->
+      <div class="output-box">
+        <h2>⏱️ 추천 타임테이블</h2>
+        <div id="timetable" class="timetable-list">
+          <p class="placeholder-text">정보를 입력하고 버튼을 누르면<br>맞춤 시간표가 여기에 생성됩니다.</p>
+        </div>
+      </div>
+
+      <!-- 오른쪽: 상세 안내 및 학습 설명 -->
+      <div class="output-box">
+        <h2>💡 AI 러닝 가이드</h2>
+        <div id="explanation" class="explanation-content">
+          <p class="placeholder-text">목표 학과에 맞춘 세부 학습 전략 및<br>시간표 활용 팁이 여기에 설명됩니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 일정 실시간 알림 토스트 -->
+  <div id="toastAlarm" class="toast-alarm">
+    <strong id="alarmTime">⏰ 00:00 일정 알림</strong>
+    <span id="alarmTask">해야 할 일 내용</span>
+  </div>
+
+  <script>
+    let currentSchedule = [];
+
+    // 브라우저 데스크톱 알림 권한 요청
+    if ("Notification" in window && Notification.permission !== "granted") {
+      Notification.requestPermission();
+    }
+
+    document.getElementById('scheduleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const submitBtn = document.getElementById('submitBtn');
+      const timetableDiv = document.getElementById('timetable');
+      const explanationDiv = document.getElementById('explanation');
+
+      submitBtn.disabled = true;
+      submitBtn.innerText = "⏳ AI가 최적의 시간표를 설계하고 있습니다...";
+      timetableDiv.innerHTML = '<p class="placeholder-text">시간표 생성 중...</p>';
+      explanationDiv.innerHTML = '<p class="placeholder-text">맞춤형 학습 전략 분석 중...</p>';
+
+      const payload = {
+        school: document.getElementById('school').value,
+        grade: document.getElementById('grade').value,
+        field: document.getElementById('field').value,
+        major: document.getElementById('major').value
+      };
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          currentSchedule = data.schedule || [];
+          renderTimetable(currentSchedule);
+          explanationDiv.innerText = data.explanation || '생성된 가이드가 없습니다.';
+        } else {
+          alert(data.error || '시간표 생성 중 오류가 발생했습니다.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('서버와 통신할 수 없습니다.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "✨ AI 맞춤 시간표 만들기";
+      }
+    });
+
+    function renderTimetable(schedule) {
+      const container = document.getElementById('timetable');
+      container.innerHTML = '';
+
+      if (schedule.length === 0) {
+        container.innerHTML = '<p class="placeholder-text">생성된 일정이 없습니다.</p>';
+        return;
+      }
+
+      schedule.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'time-item';
+        div.innerHTML = `
+          <span class="time-str">📍 ${item.time}</span>
+          <span class="task-str">${item.task}</span>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // 매 30초마다 현재 시간을 검사하여 알람 발생
+    setInterval(() => {
+      if (!currentSchedule || currentSchedule.length === 0) return;
+
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const currentTimeStr = `${hours}:${minutes}`;
+
+      currentSchedule.forEach(item => {
+        // "08:00 - 09:00" 형태의 문자열에서 시작 시각 파싱
+        const startTime = item.time.split('-')[0].trim();
+        if (startTime === currentTimeStr) {
+          triggerAlarm(item.time, item.task);
+        }
+      });
+    }, 30000);
+
+    function triggerAlarm(time, task) {
+      // 1. 웹 화면 토스트 메시지
+      const toast = document.getElementById('toastAlarm');
+      document.getElementById('alarmTime').innerText = `⏰ [${time}] 일정 시작!`;
+      document.getElementById('alarmTask').innerText = task;
+      toast.style.display = 'block';
+
+      setTimeout(() => { toast.style.display = 'none'; }, 6000);
+
+      // 2. OS/브라우저 시스템 알림
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(`⏰ 일정 시작 알림 (${time})`, {
+          body: task,
+          icon: 'https://fav.farm/📘'
+        });
+      }
+    }
+  </script>
+</body>
+</html>
