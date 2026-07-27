@@ -171,7 +171,7 @@
         }
       } catch (err) {
         console.error(err);
-        alert('서버와 통신할 수 없습니다.');
+        alert('서버와 통신할 수 없습니다. 네트워킹 및 설정을 확인해주세요.');
       } finally {
         submitBtn.disabled = false;
         submitBtn.innerText = "✨ AI 맞춤 시간표 만들기";
@@ -208,7 +208,6 @@
       const currentTimeStr = `${hours}:${minutes}`;
 
       currentSchedule.forEach(item => {
-        // "08:00 - 09:00" 형태의 문자열에서 시작 시각 파싱
         const startTime = item.time.split('-')[0].trim();
         if (startTime === currentTimeStr) {
           triggerAlarm(item.time, item.task);
@@ -217,7 +216,6 @@
     }, 30000);
 
     function triggerAlarm(time, task) {
-      // 1. 웹 화면 토스트 메시지
       const toast = document.getElementById('toastAlarm');
       document.getElementById('alarmTime').innerText = `⏰ [${time}] 일정 시작!`;
       document.getElementById('alarmTask').innerText = task;
@@ -225,11 +223,9 @@
 
       setTimeout(() => { toast.style.display = 'none'; }, 6000);
 
-      // 2. OS/브라우저 시스템 알림
       if ("Notification" in window && Notification.permission === "granted") {
         new Notification(`⏰ 일정 시작 알림 (${time})`, {
-          body: task,
-          icon: 'https://fav.farm/📘'
+          body: task
         });
       }
     }
